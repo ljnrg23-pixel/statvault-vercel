@@ -1,0 +1,87 @@
+openapi: 3.1.0
+info:
+  title: StatVault DatingSim Engine
+  version: "1.0.0"
+servers:
+  - url: https://YOUR_DEPLOYMENT_URL
+paths:
+  /sync:
+    post:
+      operationId: sync
+      summary: Initialize or load the current day and return cues for narration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                state_b64: { type: string, nullable: true, description: Base64 JSON state from prior step }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state_b64: { type: string }
+                  cues:
+                    type: object
+                    properties:
+                      date: { type: string }
+                      weekday: { type: string }
+                      event: { type: string, nullable: true }
+                      needs_week_plan: { type: boolean }
+                      weekend_choice_needed: { type: boolean }
+                      note: { type: string }
+  /act:
+    post:
+      operationId: act
+      summary: Perform an action for the day (choose weekly stat, weekend stat, roll after school, walk chat, etc.)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state_b64, type]
+              properties:
+                state_b64: { type: string }
+                type:
+                  type: string
+                  enum: [set_week_plan, train_weekday, train_weekend, roll_after_school, ask_walk_home, walk_chat, stats, advance_day]
+                payload:
+                  type: object
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state_b64: { type: string }
+                  result:
+                    type: object
+                    additionalProperties: true
+  /schema:
+    get:
+      operationId: schema
+      summary: Get the game schema (girls, locations, allowed stats) for reference by the GPT
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  core_stats:
+                    type: array
+                    items: { type: string }
+                  girls:
+                    type: object
+                  date_locations:
+                    type: array
+                    items: { type: string }
+                  location_synonyms: { type: object }
